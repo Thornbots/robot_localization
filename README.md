@@ -26,7 +26,7 @@ amplifies through the simulated robot.
   `share/robot_localization/thornbots_fork` (the simulation refuses to start without it), and
   `test/test_measurement_order.cpp`.
 - Patch, second option: `publish_queued_stamps` (default `false`) publishes a `std_msgs/Header` on
-  `~/queued_stamps` (stamp of the measurement, `frame_id` its topic) each time a measurement is queued, so
+  `~/queued_stamps` (stamp of the measurement, `frame_id` its input name, such as `odom0_pose`) each time a measurement is queued, so
   a lockstep simulation can hold its clock until the EKF has a measurement before its tick fires. A
   tie-break alone left tick membership to message timing (measured: identical inputs, different
   `/localization/odom`).
