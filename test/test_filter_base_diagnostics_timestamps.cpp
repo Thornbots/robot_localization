@@ -29,8 +29,10 @@
  * ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  */
+#include <chrono>
 #include <iostream>
 #include <memory>
+#include <stdexcept>
 #include <vector>
 
 #include "diagnostic_msgs/msg/diagnostic_array.hpp"
@@ -162,6 +164,29 @@ public:
 
     set_pose_ =
       node_->create_client<robot_localization::srv::SetPose>("set_pose");
+    waitForFilter();
+  }
+
+  // The bad stamps go out once, on best-effort topics: the filter only sees
+  // them if DDS discovery has connected it to this node by then.
+  void waitForFilter()
+  {
+    const auto connected = [this]() {
+        return odom_pub_->get_subscription_count() > 0 &&
+               pose_pub_->get_subscription_count() > 0 &&
+               twist_pub_->get_subscription_count() > 0 &&
+               imu_pub_->get_subscription_count() > 0 &&
+               diagnostic_sub_->get_publisher_count() > 0 &&
+               set_pose_->service_is_ready();
+      };
+    const auto deadline =
+      std::chrono::steady_clock::now() + std::chrono::seconds(60);
+    while (!connected()) {
+      if (std::chrono::steady_clock::now() > deadline) {
+        throw std::runtime_error("ekf_node never connected to the test");
+      }
+      rclcpp::sleep_for(std::chrono::milliseconds(10));
+    }
   }
 
   void publishMessages(rclcpp::Time t)
